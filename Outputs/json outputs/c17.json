@@ -1,0 +1,117 @@
+[
+  {
+    "id": 1,
+    "type": "inpt",
+    "inputs": []
+  },
+  {
+    "id": 2,
+    "type": "inpt",
+    "inputs": []
+  },
+  {
+    "id": 3,
+    "type": "inpt",
+    "inputs": []
+  },
+  {
+    "id": 8,
+    "type": "from",
+    "inputs": [
+      3
+    ]
+  },
+  {
+    "id": 9,
+    "type": "from",
+    "inputs": [
+      3
+    ]
+  },
+  {
+    "id": 6,
+    "type": "inpt",
+    "inputs": []
+  },
+  {
+    "id": 7,
+    "type": "inpt",
+    "inputs": []
+  },
+  {
+    "id": 10,
+    "type": "nand",
+    "inputs": [
+      1,
+      8
+    ]
+  },
+  {
+    "id": 11,
+    "type": "nand",
+    "inputs": [
+      9,
+      6
+    ]
+  },
+  {
+    "id": 14,
+    "type": "from",
+    "inputs": [
+      11
+    ]
+  },
+  {
+    "id": 15,
+    "type": "from",
+    "inputs": [
+      11
+    ]
+  },
+  {
+    "id": 16,
+    "type": "nand",
+    "inputs": [
+      2,
+      14
+    ]
+  },
+  {
+    "id": 20,
+    "type": "from",
+    "inputs": [
+      16
+    ]
+  },
+  {
+    "id": 21,
+    "type": "from",
+    "inputs": [
+      16
+    ]
+  },
+  {
+    "id": 19,
+    "type": "nand",
+    "inputs": [
+      15,
+      7
+    ]
+  },
+  {
+    "id": 22,
+    "type": "nand",
+    "inputs": [
+      10,
+      20
+    ]
+  },
+  {
+    "id": 23,
+    "type": "nand",
+    "inputs": [
+      21,
+      19
+    ]
+  }
+]
