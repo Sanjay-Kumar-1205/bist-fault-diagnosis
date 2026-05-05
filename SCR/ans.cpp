@@ -38,6 +38,10 @@ struct FaultPackResult {
     vector<int> output_changed;
 };
 
+const int PATTERN_COUNT = 100;
+const int WORD_SIZE = 64;
+const double THEORETICAL_ALIAS = 1.0 / 65536.0;
+
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug);
 
@@ -48,13 +52,20 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
 #include "fault_work.cpp"
 
 int main() {
-    const int WORD_SIZE = 64;
     string files[5];
     files[0] = "c17.json";
     files[1] = "c432.json";
     files[2] = "c499.json";
     files[3] = "c880.json";
     files[4] = "c1355.json";
+
+    cout << "BIST configuration" << endl;
+    cout << "  TPG seed: 10101010101010101010101010101010" << endl;
+    cout << "  ORA seed: 0000000000000000" << endl;
+    cout << "  Scan-in order: lowest PI id -> highest PI id" << endl;
+    cout << "  Scan-out order: highest PO id -> lowest PO id" << endl;
+    cout << "  Patterns applied: " << PATTERN_COUNT << endl;
+    cout << "-------------------" << endl;
 
     for (int file_no = 0; file_no < 5; file_no++) {
         string filename = files[file_no];
@@ -129,6 +140,7 @@ int main() {
             return a->id > b->id;
         });
 
+        // Build levelized order so the circuit can be evaluated pattern by pattern.
         vector<vector<Node*> > levels;
         int done = 0;
 
@@ -160,9 +172,12 @@ int main() {
         }
 
         bool store_debug = (filename == "c17.json");
+
+        // Run the fault-free circuit once to get SIG_GOOD and store good outputs.
         RunResult good_run = run_good_patterns(pi, po, levels, store_debug);
         vector<vector<int> > good_outputs = good_run.output_bits;
 
+        // Model single stuck-at faults: sa0 and sa1 on every node.
         vector<Fault> faults;
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Fault f0;
@@ -181,6 +196,7 @@ int main() {
         int output_affecting_faults = 0;
         int aliased_faults = 0;
 
+        // Simulate faults in packed groups so many single stuck-at faults run in parallel.
         for (int start = 0; start < total_faults; start += WORD_SIZE) {
             int pack_size = WORD_SIZE;
             if (start + pack_size > total_faults) {
@@ -216,11 +232,12 @@ int main() {
         cout << "  Inputs: " << pi.size() << " | Outputs: " << po.size() << endl;
         cout << "  SIG_GOOD: 0x" << hex << uppercase << setw(4) << setfill('0') << good_run.sig << dec << setfill(' ') << endl;
         cout << "  Faults: " << total_faults << " | Detected: " << detected_faults << endl;
-        cout << "  Coverage: " << coverage << "%" << endl;
+        cout << "  Coverage: " << fixed << setprecision(4) << coverage << "%" << endl;
         cout << "  Output-affecting faults: " << output_affecting_faults << endl;
         cout << "  Aliased faults: " << aliased_faults << endl;
-        cout << "  P(alias) theory: 1.5259e-05" << endl;
+        cout << "  P(alias) theory: " << scientific << setprecision(6) << THEORETICAL_ALIAS << endl;
         cout << "  P(alias) observed: " << observed_alias << endl;
+        cout << defaultfloat;
 
         if (filename == "c17.json") {
             cout << "  Debug first 2 patterns:" << endl;

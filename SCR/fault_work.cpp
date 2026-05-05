@@ -130,6 +130,13 @@ unsigned long long solve_gate_faulty(Node* n, vector<unsigned long long>& sa0_ma
     return ans;
 }
 
+// Good-circuit BIST flow:
+// 1. Reset TPG to the given 32-bit seed and ORA to 16'h0000.
+// 2. For each sequential scan pattern:
+//    - shift generated TPG bits into PIs from lowest id to highest id
+//    - evaluate the good circuit
+//    - serialize POs from highest id to lowest id into the ORA
+// 3. Return the final ORA state as SIG_GOOD for the circuit.
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug) {
     reset_tpg();
@@ -138,11 +145,12 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
     RunResult result;
     result.sig = 0;
 
-    for (int p = 0; p < 100; p++) {
+    for (int p = 0; p < PATTERN_COUNT; p++) {
         vector<int> one_scan_in;
         vector<int> one_output;
         vector<unsigned short> one_ora;
 
+        // Shift one scan pattern into the primary inputs from low id to high id.
         for (int i = 0; i < (int)pi.size(); i++) {
             int bit = get_tpg_bit();
             pi[i]->val = bit;
@@ -151,6 +159,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
             }
         }
 
+        // Evaluate the fault-free circuit for the current pattern.
         for (int i = 0; i < (int)levels.size(); i++) {
             for (int j = 0; j < (int)levels[i].size(); j++) {
                 Node* n = levels[i][j];
@@ -160,6 +169,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
             }
         }
 
+        // Shift outputs into the ORA from high id to low id.
         for (int i = 0; i < (int)po.size(); i++) {
             int bit = (int)(po[i]->val & 1ULL);
             one_output.push_back(bit);
@@ -181,6 +191,15 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
     return result;
 }
 
+// Fault simulation flow:
+// 1. Reuse the project 2 packed single stuck-at fault idea by mapping one fault
+//    to each bit lane of a machine word.
+// 2. Apply the 100 BIST patterns sequentially in time order so the ORA stream
+//    behavior is preserved.
+// 3. For each pattern, evaluate all packed faults in parallel, serialize the
+//    outputs in scan order, and update one ORA state per fault lane.
+// This is fault-parallel simulation with sequential patterns, which is the
+// efficient way to preserve the assignment's ordered ORA behavior.
 FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                                vector<Fault>& faults, int start_index, int pack_size,
                                vector<vector<int> >& good_outputs) {
@@ -211,7 +230,8 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
 
     reset_tpg();
 
-    for (int p = 0; p < 100; p++) {
+    for (int p = 0; p < PATTERN_COUNT; p++) {
+        // Apply the current sequential pattern to all packed fault lanes at once.
         for (int i = 0; i < (int)pi.size(); i++) {
             int bit = get_tpg_bit();
             if (bit == 0) {
@@ -223,6 +243,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
             pi[i]->val = pi[i]->val | sa1_masks[pi[i]->id];
         }
 
+        // Evaluate the circuit in parallel for every packed single stuck-at fault.
         for (int i = 0; i < (int)levels.size(); i++) {
             for (int j = 0; j < (int)levels[i].size(); j++) {
                 Node* n = levels[i][j];
@@ -232,6 +253,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
             }
         }
 
+        // Serialize packed outputs and update one ORA state per fault lane.
         for (int i = 0; i < (int)po.size(); i++) {
             unsigned long long out_word = po[i]->val;
             if (good_outputs[p][i] == 1) {
