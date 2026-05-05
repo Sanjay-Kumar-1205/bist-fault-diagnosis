@@ -1,0 +1,268 @@
+unsigned int tpg_reg = 0;
+unsigned short ora_reg = 0;
+
+void reset_tpg() {
+    tpg_reg = 0xAAAAAAAA;
+}
+
+int get_tpg_bit() {
+    int b31 = (tpg_reg >> 31) & 1;
+    int b21 = (tpg_reg >> 21) & 1;
+    int b1 = (tpg_reg >> 1) & 1;
+    int b0 = tpg_reg & 1;
+    int feedback = b31 ^ b21 ^ b1 ^ b0;
+    int out_bit = b31;
+    tpg_reg = (tpg_reg << 1) | feedback;
+    return out_bit;
+}
+
+void reset_ora() {
+    ora_reg = 0;
+}
+
+void update_ora(int bit) {
+    int r15 = (ora_reg >> 15) & 1;
+    int r14 = (ora_reg >> 14) & 1;
+    int r12 = (ora_reg >> 12) & 1;
+    int r3 = (ora_reg >> 3) & 1;
+    int feedback = r15 ^ r14 ^ r12 ^ r3 ^ bit;
+    ora_reg = (ora_reg << 1) | feedback;
+}
+
+unsigned long long solve_gate_good(Node* n) {
+    if (n->type == "inpt") {
+        return n->val;
+    }
+
+    if (n->type == "and") {
+        unsigned long long ans = ~0ULL;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans & n->inputs[i]->val;
+        }
+        return ans;
+    }
+
+    if (n->type == "nand") {
+        unsigned long long ans = ~0ULL;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans & n->inputs[i]->val;
+        }
+        return ~ans;
+    }
+
+    if (n->type == "or") {
+        unsigned long long ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans | n->inputs[i]->val;
+        }
+        return ans;
+    }
+
+    if (n->type == "nor") {
+        unsigned long long ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans | n->inputs[i]->val;
+        }
+        return ~ans;
+    }
+
+    if (n->type == "xor") {
+        unsigned long long ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans ^ n->inputs[i]->val;
+        }
+        return ans;
+    }
+
+    if (n->type == "not") {
+        return ~(n->inputs[0]->val);
+    }
+
+    if (n->type == "buf" || n->type == "buff" || n->type == "from") {
+        return n->inputs[0]->val;
+    }
+
+    return 0;
+}
+
+unsigned long long solve_gate_faulty(Node* n, vector<unsigned long long>& sa0_masks,
+                                     vector<unsigned long long>& sa1_masks) {
+    unsigned long long ans = 0;
+
+    if (n->type == "inpt") {
+        ans = n->val;
+    } else if (n->type == "and") {
+        ans = ~0ULL;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans & n->inputs[i]->val;
+        }
+    } else if (n->type == "nand") {
+        ans = ~0ULL;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans & n->inputs[i]->val;
+        }
+        ans = ~ans;
+    } else if (n->type == "or") {
+        ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans | n->inputs[i]->val;
+        }
+    } else if (n->type == "nor") {
+        ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans | n->inputs[i]->val;
+        }
+        ans = ~ans;
+    } else if (n->type == "xor") {
+        ans = 0;
+        for (int i = 0; i < (int)n->inputs.size(); i++) {
+            ans = ans ^ n->inputs[i]->val;
+        }
+    } else if (n->type == "not") {
+        ans = ~(n->inputs[0]->val);
+    } else if (n->type == "buf" || n->type == "buff" || n->type == "from") {
+        ans = n->inputs[0]->val;
+    }
+
+    int node_id = n->id;
+    ans = ans & (~sa0_masks[node_id]);
+    ans = ans | sa1_masks[node_id];
+    return ans;
+}
+
+RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
+                            bool store_debug) {
+    reset_tpg();
+    reset_ora();
+
+    RunResult result;
+    result.sig = 0;
+
+    for (int p = 0; p < 100; p++) {
+        vector<int> one_scan_in;
+        vector<int> one_output;
+        vector<unsigned short> one_ora;
+
+        for (int i = 0; i < (int)pi.size(); i++) {
+            int bit = get_tpg_bit();
+            pi[i]->val = bit;
+            if (store_debug) {
+                one_scan_in.push_back(bit);
+            }
+        }
+
+        for (int i = 0; i < (int)levels.size(); i++) {
+            for (int j = 0; j < (int)levels[i].size(); j++) {
+                Node* n = levels[i][j];
+                if (n->type != "inpt") {
+                    n->val = solve_gate_good(n);
+                }
+            }
+        }
+
+        for (int i = 0; i < (int)po.size(); i++) {
+            int bit = (int)(po[i]->val & 1ULL);
+            one_output.push_back(bit);
+            update_ora(bit);
+            if (store_debug) {
+                one_ora.push_back(ora_reg);
+            }
+        }
+
+        result.output_bits.push_back(one_output);
+
+        if (store_debug) {
+            result.scan_in_bits.push_back(one_scan_in);
+            result.ora_steps.push_back(one_ora);
+        }
+    }
+
+    result.sig = ora_reg;
+    return result;
+}
+
+FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
+                               vector<Fault>& faults, int start_index, int pack_size,
+                               vector<vector<int> >& good_outputs) {
+    int max_id = 0;
+    for (int i = 0; i < (int)levels.size(); i++) {
+        for (int j = 0; j < (int)levels[i].size(); j++) {
+            if (levels[i][j]->id > max_id) {
+                max_id = levels[i][j]->id;
+            }
+        }
+    }
+
+    vector<unsigned long long> sa0_masks(max_id + 1, 0ULL);
+    vector<unsigned long long> sa1_masks(max_id + 1, 0ULL);
+
+    for (int lane = 0; lane < pack_size; lane++) {
+        int index = start_index + lane;
+        unsigned long long bit = (1ULL << lane);
+        if (faults[index].stuck_type == 0) {
+            sa0_masks[faults[index].node_id] |= bit;
+        } else {
+            sa1_masks[faults[index].node_id] |= bit;
+        }
+    }
+
+    vector<unsigned long long> ora_bits(16, 0ULL);
+    unsigned long long changed_mask = 0ULL;
+
+    reset_tpg();
+
+    for (int p = 0; p < 100; p++) {
+        for (int i = 0; i < (int)pi.size(); i++) {
+            int bit = get_tpg_bit();
+            if (bit == 0) {
+                pi[i]->val = 0ULL;
+            } else {
+                pi[i]->val = ~0ULL;
+            }
+            pi[i]->val = pi[i]->val & (~sa0_masks[pi[i]->id]);
+            pi[i]->val = pi[i]->val | sa1_masks[pi[i]->id];
+        }
+
+        for (int i = 0; i < (int)levels.size(); i++) {
+            for (int j = 0; j < (int)levels[i].size(); j++) {
+                Node* n = levels[i][j];
+                if (n->type != "inpt") {
+                    n->val = solve_gate_faulty(n, sa0_masks, sa1_masks);
+                }
+            }
+        }
+
+        for (int i = 0; i < (int)po.size(); i++) {
+            unsigned long long out_word = po[i]->val;
+            if (good_outputs[p][i] == 1) {
+                changed_mask |= (~out_word);
+            } else {
+                changed_mask |= out_word;
+            }
+
+            unsigned long long feedback = ora_bits[15] ^ ora_bits[14] ^ ora_bits[12] ^ ora_bits[3] ^ out_word;
+            for (int k = 15; k >= 1; k--) {
+                ora_bits[k] = ora_bits[k - 1];
+            }
+            ora_bits[0] = feedback;
+        }
+    }
+
+    FaultPackResult result;
+    result.sigs.resize(pack_size, 0);
+    result.output_changed.resize(pack_size, 0);
+
+    for (int lane = 0; lane < pack_size; lane++) {
+        unsigned short sig = 0;
+        for (int b = 0; b < 16; b++) {
+            int bit = (int)((ora_bits[b] >> lane) & 1ULL);
+            sig = sig | ((unsigned short)bit << b);
+        }
+        result.sigs[lane] = sig;
+        if (((changed_mask >> lane) & 1ULL) != 0ULL) {
+            result.output_changed[lane] = 1;
+        }
+    }
+
+    return result;
+}

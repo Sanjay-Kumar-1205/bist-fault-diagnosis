@@ -4,200 +4,256 @@
 #include <string>
 #include <algorithm>
 #include <fstream>
-#include "json.hpp" // Ensure nlohmann/json is in your project directory
+#include <iomanip>
+#include <filesystem>
+#include "json.hpp"
 
 using namespace std;
 using json = nlohmann::json;
+namespace fs = std::filesystem;
 
-// --- DATA STRUCTURES ---
 struct Node {
     int id;
     string type;
     vector<int> input_ids;
     vector<Node*> inputs;
-    int level = -1;
-    unsigned long long val = 0; 
+    int level;
+    unsigned long long val;
 };
 
-// Global Fault State
-int fault_node_id = -1; 
-int fault_type = -1; // 0 for SA0, 1 for SA1
+struct Fault {
+    int node_id;
+    int stuck_type;
+};
 
-// --- BIST HARDWARE MODELS ---
+struct RunResult {
+    unsigned short sig;
+    vector<vector<int> > scan_in_bits;
+    vector<vector<int> > output_bits;
+    vector<vector<unsigned short> > ora_steps;
+};
 
-uint32_t tpg_reg;
-void reset_tpg() { tpg_reg = 0xAAAAAAAA; }
+struct FaultPackResult {
+    vector<unsigned short> sigs;
+    vector<int> output_changed;
+};
 
-// Fibonacci TPG: x^32 + x^22 + x^2 + x^1 + 1
-int get_tpg_bit() {
-    int b31 = (tpg_reg >> 31) & 1;
-    int b21 = (tpg_reg >> 21) & 1; 
-    int b1  = (tpg_reg >> 1) & 1;
-    int b0  = (tpg_reg >> 0) & 1;
-    int feedback = b31 ^ b21 ^ b1 ^ b0;
-    int out_bit = b31; // Using S[31] as serial scan-in
-    tpg_reg = (tpg_reg << 1) | (uint32_t)feedback;
-    return out_bit;
-}
+RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
+                            bool store_debug);
 
-uint16_t ora_reg;
-void reset_ora() { ora_reg = 0; }
+FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
+                               vector<Fault>& faults, int start_index, int pack_size,
+                               vector<vector<int> >& good_outputs);
 
-// Serial ORA: x^16 + x^15 + x^13 + x^4 + 1
-void update_ora(int bit) {
-    int r15 = (ora_reg >> 15) & 1;
-    int r14 = (ora_reg >> 14) & 1;
-    int r13 = (ora_reg >> 13) & 1;
-    int r4  = (ora_reg >> 4) & 1;
-    int feedback = r15 ^ r14 ^ r13 ^ r4 ^ bit;
-    ora_reg = (ora_reg << 1) | (uint16_t)feedback;
-}
-
-// --- LOGIC EVALUATION ---
-
-unsigned long long solve_gate(Node* n) {
-    // Inject Fault
-    if (n->id == fault_node_id) {
-        return (fault_type == 0) ? 0ULL : ~0ULL;
-    }
-
-    if (n->type == "inpt") return n->val;
-    
-    unsigned long long res;
-    if (n->type == "and") {
-        res = ~0ULL;
-        for (auto in : n->inputs) res &= in->val;
-    } else if (n->type == "nand") {
-        res = ~0ULL;
-        for (auto in : n->inputs) res &= in->val;
-        res = ~res;
-    } else if (n->type == "or") {
-        res = 0;
-        for (auto in : n->inputs) res |= in->val;
-    } else if (n->type == "nor") {
-        res = 0;
-        for (auto in : n->inputs) res |= in->val;
-        res = ~res;
-    } else if (n->type == "xor") {
-        res = 0;
-        for (auto in : n->inputs) res ^= in->val;
-    } else if (n->type == "not") {
-        res = ~(n->inputs[0]->val);
-    } else if (n->type == "buf" || n->type == "from") {
-        res = n->inputs[0]->val;
-    } else {
-        res = 0;
-    }
-    return res;
-}
-
-// --- SIMULATION RUNNER ---
-
-uint16_t run_100_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*>>& levels) {
-    reset_tpg();
-    reset_ora();
-
-    for (int p = 0; p < 100; p++) {
-        // 1. Scan-In (nin shifts) - Low to High
-        for (auto n : pi) n->val = get_tpg_bit();
-
-        // 2. Capture (Evaluate levels)
-        for (auto& lvl : levels) {
-            for (Node* n : lvl) {
-                if (n->type != "inpt") n->val = solve_gate(n);
-            }
-        }
-
-        // 3. Scan-Out & Compact (nout shifts) - High to Low
-        for (int j = po.size() - 1; j >= 0; j--) {
-            update_ora(po[j]->val & 1);
-        }
-    }
-    return ora_reg;
-}
+#include "fault_work.cpp"
 
 int main() {
-    string circuit_files[] = {"c17.json", "c432.json", "c499.json", "c880.json", "c1355.json"};
+    const int WORD_SIZE = 64;
+    string files[5];
+    files[0] = "c17.json";
+    files[1] = "c432.json";
+    files[2] = "c499.json";
+    files[3] = "c880.json";
+    files[4] = "c1355.json";
 
-    for (string filename : circuit_files) {
-        ifstream f(filename);
-        if (!f.is_open()) continue;
-        json data = json::parse(f);
+    for (int file_no = 0; file_no < 5; file_no++) {
+        string filename = files[file_no];
+        string path = "Outputs/json outputs/" + filename;
+        if (!fs::exists(path)) {
+            path = "../Outputs/json outputs/" + filename;
+        }
+
+        ifstream f(path);
+        if (!f.is_open()) {
+            cout << "could not open " << path << endl;
+            continue;
+        }
+
+        json data;
+        f >> data;
+        f.close();
 
         map<int, Node*> nodes;
-        vector<Node*> pi, po;
+        vector<Node*> pi;
+        vector<Node*> po;
 
-        // Parse JSON
-        for (auto& item : data) {
+        for (int i = 0; i < (int)data.size(); i++) {
             Node* n = new Node();
-            n->id = item["id"];
-            n->type = item["type"];
-            if (item.contains("inputs")) {
-                for (int in_id : item["inputs"]) n->input_ids.push_back(in_id);
+            n->id = data[i]["id"];
+            n->type = data[i]["type"];
+            n->level = -1;
+            n->val = 0;
+
+            if (data[i].contains("inputs")) {
+                for (int j = 0; j < (int)data[i]["inputs"].size(); j++) {
+                    n->input_ids.push_back(data[i]["inputs"][j]);
+                }
             }
+
             nodes[n->id] = n;
         }
 
-        // Connect pointers and identify PI/PO
-        for (auto const& [id, n] : nodes) {
-            for (int in_id : n->input_ids) n->inputs.push_back(nodes[in_id]);
-            if (n->type == "inpt") pi.push_back(n);
-        }
-        for (auto const& [id, n] : nodes) {
-            bool is_po = true;
-            for (auto const& [id2, n2] : nodes) {
-                for (auto in : n2->inputs) if (in->id == n->id) is_po = false;
+        for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
+            Node* n = it->second;
+            for (int i = 0; i < (int)n->input_ids.size(); i++) {
+                n->inputs.push_back(nodes[n->input_ids[i]]);
             }
-            if (is_po) po.push_back(n);
+            if (n->type == "inpt") {
+                pi.push_back(n);
+            }
         }
 
-        // SORT FOR SCAN ORDER
-        sort(pi.begin(), pi.end(), [](Node* a, Node* b) { return a->id < b->id; });
-        sort(po.begin(), po.end(), [](Node* a, Node* b) { return a->id > b->id; });
+        for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
+            Node* n = it->second;
+            bool is_output = true;
 
-        // LEVELIZATION
-        vector<vector<Node*>> levels;
-        int count = 0;
-        while (count < nodes.size()) {
-            vector<Node*> lvl;
-            for (auto const& [id, n] : nodes) {
-                if (n->level != -1) continue;
-                bool ready = true;
-                for (auto in : n->inputs) if (in->level == -1) ready = false;
-                if (ready) {
-                    n->level = levels.size();
-                    lvl.push_back(n);
-                    count++;
+            for (map<int, Node*>::iterator it2 = nodes.begin(); it2 != nodes.end(); it2++) {
+                Node* n2 = it2->second;
+                for (int i = 0; i < (int)n2->inputs.size(); i++) {
+                    if (n2->inputs[i]->id == n->id) {
+                        is_output = false;
+                    }
                 }
             }
-            levels.push_back(lvl);
-        }
 
-        // --- EXECUTE BIST ---
-
-        // 1. Good Signature
-        fault_node_id = -1;
-        uint16_t sig_good = run_100_patterns(pi, po, levels);
-
-        // 2. Fault Simulation
-        int total_f = 0, detected_f = 0;
-        for (auto const& [id, n] : nodes) {
-            for (int type : {0, 1}) {
-                total_f++;
-                fault_node_id = id;
-                fault_type = type;
-                if (run_100_patterns(pi, po, levels) != sig_good) detected_f++;
+            if (is_output) {
+                po.push_back(n);
             }
         }
 
-        // OUTPUT FOR YOUR TABLE
-        cout << "Circuit: " << filename << endl;
-        cout << "  SIG_GOOD: 0x" << hex << uppercase << sig_good << dec << endl;
-        cout << "  Faults: " << total_f << " | Detected: " << detected_f << endl;
-        cout << "  Coverage: " << (float)detected_f / total_f * 100 << "%" << endl;
-        cout << "  P(alias): 1.5259e-05" << endl << "-------------------" << endl;
+        sort(pi.begin(), pi.end(), [](Node* a, Node* b) {
+            return a->id < b->id;
+        });
 
-        for (auto const& [id, n] : nodes) delete n;
+        sort(po.begin(), po.end(), [](Node* a, Node* b) {
+            return a->id > b->id;
+        });
+
+        vector<vector<Node*> > levels;
+        int done = 0;
+
+        while (done < (int)nodes.size()) {
+            vector<Node*> one_level;
+
+            for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
+                Node* n = it->second;
+
+                if (n->level != -1) {
+                    continue;
+                }
+
+                bool ready = true;
+                for (int i = 0; i < (int)n->inputs.size(); i++) {
+                    if (n->inputs[i]->level == -1) {
+                        ready = false;
+                    }
+                }
+
+                if (ready) {
+                    n->level = (int)levels.size();
+                    one_level.push_back(n);
+                    done++;
+                }
+            }
+
+            levels.push_back(one_level);
+        }
+
+        bool store_debug = (filename == "c17.json");
+        RunResult good_run = run_good_patterns(pi, po, levels, store_debug);
+        vector<vector<int> > good_outputs = good_run.output_bits;
+
+        vector<Fault> faults;
+        for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
+            Fault f0;
+            f0.node_id = it->first;
+            f0.stuck_type = 0;
+            faults.push_back(f0);
+
+            Fault f1;
+            f1.node_id = it->first;
+            f1.stuck_type = 1;
+            faults.push_back(f1);
+        }
+
+        int total_faults = (int)faults.size();
+        int detected_faults = 0;
+        int output_affecting_faults = 0;
+        int aliased_faults = 0;
+
+        for (int start = 0; start < total_faults; start += WORD_SIZE) {
+            int pack_size = WORD_SIZE;
+            if (start + pack_size > total_faults) {
+                pack_size = total_faults - start;
+            }
+
+            FaultPackResult pack_result = run_fault_pack(pi, po, levels, faults, start, pack_size, good_outputs);
+
+            for (int lane = 0; lane < pack_size; lane++) {
+                if (pack_result.output_changed[lane] == 1) {
+                    output_affecting_faults++;
+                }
+
+                if (pack_result.sigs[lane] != good_run.sig) {
+                    detected_faults++;
+                } else if (pack_result.output_changed[lane] == 1) {
+                    aliased_faults++;
+                }
+            }
+        }
+
+        float coverage = 0.0f;
+        if (total_faults > 0) {
+            coverage = (float)detected_faults * 100.0f / (float)total_faults;
+        }
+
+        float observed_alias = 0.0f;
+        if (output_affecting_faults > 0) {
+            observed_alias = (float)aliased_faults / (float)output_affecting_faults;
+        }
+
+        cout << "Circuit: " << filename << endl;
+        cout << "  Inputs: " << pi.size() << " | Outputs: " << po.size() << endl;
+        cout << "  SIG_GOOD: 0x" << hex << uppercase << setw(4) << setfill('0') << good_run.sig << dec << setfill(' ') << endl;
+        cout << "  Faults: " << total_faults << " | Detected: " << detected_faults << endl;
+        cout << "  Coverage: " << coverage << "%" << endl;
+        cout << "  Output-affecting faults: " << output_affecting_faults << endl;
+        cout << "  Aliased faults: " << aliased_faults << endl;
+        cout << "  P(alias) theory: 1.5259e-05" << endl;
+        cout << "  P(alias) observed: " << observed_alias << endl;
+
+        if (filename == "c17.json") {
+            cout << "  Debug first 2 patterns:" << endl;
+            for (int p = 0; p < 2 && p < (int)good_run.scan_in_bits.size(); p++) {
+                cout << "    Pattern " << (p + 1) << " scan-in: ";
+                for (int i = 0; i < (int)good_run.scan_in_bits[p].size(); i++) {
+                    cout << good_run.scan_in_bits[p][i];
+                }
+                cout << endl;
+
+                cout << "    Pattern " << (p + 1) << " outputs: ";
+                for (int i = 0; i < (int)good_run.output_bits[p].size(); i++) {
+                    cout << good_run.output_bits[p][i];
+                }
+                cout << endl;
+
+                cout << "    Pattern " << (p + 1) << " ORA after each output bit: ";
+                for (int i = 0; i < (int)good_run.ora_steps[p].size(); i++) {
+                    cout << "0x" << hex << uppercase << setw(4) << setfill('0') << good_run.ora_steps[p][i] << dec << setfill(' ');
+                    if (i + 1 < (int)good_run.ora_steps[p].size()) {
+                        cout << " ";
+                    }
+                }
+                cout << endl;
+            }
+        }
+
+        cout << "-------------------" << endl;
+
+        for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
+            delete it->second;
+        }
     }
+
     return 0;
 }
