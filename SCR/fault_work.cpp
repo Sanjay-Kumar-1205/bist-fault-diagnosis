@@ -9,6 +9,7 @@ void reset_tpg() {
 
 // Generate the next pseudorandom scan-in bit from the TPG.
 int get_tpg_bit() {
+    // Read the tapped bits and advance the 32-bit TPG by one shift.
     int b31 = (tpg_reg >> 31) & 1;
     int b21 = (tpg_reg >> 21) & 1;
     int b1 = (tpg_reg >> 1) & 1;
@@ -26,6 +27,7 @@ void reset_ora() {
 
 // Shift one output bit into the ORA signature register.
 void update_ora(int bit) {
+    // Compact one scanned-out response bit into the 16-bit ORA.
     int r15 = (ora_reg >> 15) & 1;
     int r14 = (ora_reg >> 14) & 1;
     int r12 = (ora_reg >> 12) & 1;
@@ -140,6 +142,7 @@ unsigned long long solve_gate_faulty(Node* n, vector<unsigned long long>& sa0_ma
 // Simulate the fault-free circuit across all BIST patterns.
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug) {
+    // Reset both BIST registers before starting the good-circuit run.
     reset_tpg();
     reset_ora();
 
@@ -147,6 +150,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
     result.sig = 0;
 
     for (int p = 0; p < PATTERN_COUNT; p++) {
+        // Start tracking one complete good-circuit pattern.
         vector<int> one_scan_in;
         vector<int> one_output;
         vector<unsigned short> one_ora;
@@ -181,6 +185,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
             }
         }
 
+        // Save the captured output vector for later fault comparison.
         result.output_bits.push_back(one_output);
 
         if (store_debug) {
@@ -197,6 +202,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
 FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                                vector<Fault>& faults, int start_index, int pack_size,
                                vector<vector<int> >& good_outputs) {
+    // Prepare one packed batch of faults for parallel simulation.
     // Find the largest node id so the fault mask arrays can be sized safely.
     int max_id = 0;
     for (int i = 0; i < (int)levels.size(); i++) {
@@ -225,6 +231,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
     vector<unsigned long long> ora_bits(16, 0ULL);
     unsigned long long changed_mask = 0ULL;
 
+    // Restart the TPG so every packed batch sees the same 100 patterns.
     reset_tpg();
 
     for (int p = 0; p < PATTERN_COUNT; p++) {
@@ -250,6 +257,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
             }
         }
 
+        // Compare packed faulty outputs against the stored good outputs.
         // `po` is pre-sorted as highest id -> lowest id in ans.cpp, so
         // iterating forward here preserves the same scan-out order.
         for (int i = 0; i < (int)po.size(); i++) {
@@ -274,6 +282,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
     result.output_changed.resize(pack_size, 0);
 
     for (int lane = 0; lane < pack_size; lane++) {
+        // Rebuild one 16-bit signature from the packed ORA bits in this lane.
         unsigned short sig = 0;
         for (int b = 0; b < 16; b++) {
             int bit = (int)((ora_bits[b] >> lane) & 1ULL);

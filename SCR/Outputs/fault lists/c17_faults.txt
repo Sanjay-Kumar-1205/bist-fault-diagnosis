@@ -1,0 +1,37 @@
+Fault list for c17.json
+Total faults: 34
+-------------------
+Fault 0001 : Node 1 SA0
+Fault 0002 : Node 1 SA1
+Fault 0003 : Node 2 SA0
+Fault 0004 : Node 2 SA1
+Fault 0005 : Node 3 SA0
+Fault 0006 : Node 3 SA1
+Fault 0007 : Node 6 SA0
+Fault 0008 : Node 6 SA1
+Fault 0009 : Node 7 SA0
+Fault 0010 : Node 7 SA1
+Fault 0011 : Node 8 SA0
+Fault 0012 : Node 8 SA1
+Fault 0013 : Node 9 SA0
+Fault 0014 : Node 9 SA1
+Fault 0015 : Node 10 SA0
+Fault 0016 : Node 10 SA1
+Fault 0017 : Node 11 SA0
+Fault 0018 : Node 11 SA1
+Fault 0019 : Node 14 SA0
+Fault 0020 : Node 14 SA1
+Fault 0021 : Node 15 SA0
+Fault 0022 : Node 15 SA1
+Fault 0023 : Node 16 SA0
+Fault 0024 : Node 16 SA1
+Fault 0025 : Node 19 SA0
+Fault 0026 : Node 19 SA1
+Fault 0027 : Node 20 SA0
+Fault 0028 : Node 20 SA1
+Fault 0029 : Node 21 SA0
+Fault 0030 : Node 21 SA1
+Fault 0031 : Node 22 SA0
+Fault 0032 : Node 22 SA1
+Fault 0033 : Node 23 SA0
+Fault 0034 : Node 23 SA1

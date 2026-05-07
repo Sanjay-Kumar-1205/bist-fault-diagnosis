@@ -76,12 +76,14 @@ int main() {
 
     // Process each benchmark circuit file one by one.
     for (int file_no = 0; file_no < 5; file_no++) {
+        // Choose the current circuit JSON file for this simulation run.
         string filename = files[file_no];
         string path = "Outputs/json outputs/" + filename;
         if (!fs::exists(path)) {
             path = "../Outputs/json outputs/" + filename;
         }
 
+        // Open the circuit netlist file before building the graph.
         ifstream f(path);
         if (!f.is_open()) {
             cout << "could not open " << path << endl;
@@ -144,6 +146,7 @@ int main() {
             }
         }
 
+        // Sort inputs and outputs to match the required scan order.
         sort(pi.begin(), pi.end(), [](Node* a, Node* b) {
             return a->id < b->id;
         });
@@ -180,10 +183,11 @@ int main() {
                 }
             }
 
+            // Save one ready-to-evaluate level of the circuit graph.
             levels.push_back(one_level);
         }
 
-        bool store_debug = (filename == "c17.json");
+        bool store_debug = true;
 
         // Run the fault-free circuit once to get SIG_GOOD and store good outputs.
         RunResult good_run = run_good_patterns(pi, po, levels, store_debug);
@@ -203,6 +207,28 @@ int main() {
             faults.push_back(f1);
         }
 
+        // Write a separate text file showing how the fault list was created.
+        string fault_dir = "Outputs/fault lists";
+        if (!fs::exists(fault_dir)) {
+            fs::create_directories(fault_dir);
+        }
+
+        string fault_path = fault_dir + "/" + filename.substr(0, filename.find(".json")) + "_faults.txt";
+        ofstream fault_file(fault_path);
+        if (fault_file.is_open()) {
+            fault_file << "Fault list for " << filename << endl;
+            fault_file << "Total faults: " << faults.size() << endl;
+            fault_file << "-------------------" << endl;
+
+            for (int i = 0; i < (int)faults.size(); i++) {
+                fault_file << "Fault " << setw(4) << setfill('0') << (i + 1) << dec << setfill(' ')
+                           << " : Node " << faults[i].node_id
+                           << " SA" << faults[i].stuck_type << endl;
+            }
+
+            fault_file.close();
+        }
+
         int total_faults = (int)faults.size();
         int detected_faults = 0;
         int output_affecting_faults = 0;
@@ -210,6 +236,7 @@ int main() {
 
         // Simulate faults in packed groups so many single stuck-at faults run in parallel.
         for (int start = 0; start < total_faults; start += WORD_SIZE) {
+            // Choose one packed batch of faults for parallel simulation.
             int pack_size = WORD_SIZE;
             if (start + pack_size > total_faults) {
                 pack_size = total_faults - start;
@@ -218,10 +245,12 @@ int main() {
             FaultPackResult pack_result = run_fault_pack(pi, po, levels, faults, start, pack_size, good_outputs);
 
             for (int lane = 0; lane < pack_size; lane++) {
+                // Mark faults whose effect reaches at least one primary output.
                 if (pack_result.output_changed[lane] == 1) {
                     output_affecting_faults++;
                 }
 
+                // Detect faults by comparing the faulty signature with the good signature.
                 if (pack_result.sigs[lane] != good_run.sig) {
                     detected_faults++;
                 } else if (pack_result.output_changed[lane] == 1) {
@@ -253,30 +282,34 @@ int main() {
         cout << "  P(alias) observed: " << observed_alias << endl;
         cout << defaultfloat;
 
-        // Print extra debug traces for the c17 benchmark only.
-        if (filename == "c17.json") {
-            cout << "  Debug first 2 patterns:" << endl;
-            for (int p = 0; p < 2 && p < (int)good_run.scan_in_bits.size(); p++) {
-                cout << "    Pattern " << (p + 1) << " scan-in: ";
-                for (int i = 0; i < (int)good_run.scan_in_bits[p].size(); i++) {
-                    cout << good_run.scan_in_bits[p][i];
-                }
-                cout << endl;
+        // Print every stored pattern trace for this circuit.
+        cout << "  Pattern traces (all 100 patterns):" << endl;
+        for (int p = 0; p < (int)good_run.scan_in_bits.size(); p++) {
+            cout << "    Pattern " << setw(3) << setfill('0') << (p + 1) << dec << setfill(' ') << endl;
 
-                cout << "    Pattern " << (p + 1) << " outputs: ";
-                for (int i = 0; i < (int)good_run.output_bits[p].size(); i++) {
-                    cout << good_run.output_bits[p][i];
-                }
-                cout << endl;
+            cout << "      Scan-in : ";
+            for (int i = 0; i < (int)good_run.scan_in_bits[p].size(); i++) {
+                cout << good_run.scan_in_bits[p][i];
+            }
+            cout << endl;
 
-                cout << "    Pattern " << (p + 1) << " ORA after each output bit: ";
-                for (int i = 0; i < (int)good_run.ora_steps[p].size(); i++) {
-                    cout << "0x" << hex << uppercase << setw(4) << setfill('0') << good_run.ora_steps[p][i] << dec << setfill(' ');
-                    if (i + 1 < (int)good_run.ora_steps[p].size()) {
-                        cout << " ";
-                    }
+            cout << "      Outputs : ";
+            for (int i = 0; i < (int)good_run.output_bits[p].size(); i++) {
+                cout << good_run.output_bits[p][i];
+            }
+            cout << endl;
+
+            cout << "      ORA     : ";
+            for (int i = 0; i < (int)good_run.ora_steps[p].size(); i++) {
+                cout << "0x" << hex << uppercase << setw(4) << setfill('0') << good_run.ora_steps[p][i] << dec << setfill(' ');
+                if (i + 1 < (int)good_run.ora_steps[p].size()) {
+                    cout << " -> ";
                 }
-                cout << endl;
+            }
+            cout << endl;
+
+            if (p + 1 < (int)good_run.scan_in_bits.size()) {
+                cout << "      ----------------------------------------" << endl;
             }
         }
 
