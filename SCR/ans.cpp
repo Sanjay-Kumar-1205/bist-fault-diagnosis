@@ -12,6 +12,7 @@ using namespace std;
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
+// Store one circuit node and its connections.
 struct Node {
     int id;
     string type;
@@ -21,11 +22,13 @@ struct Node {
     unsigned long long val;
 };
 
+// Store one stuck-at fault definition.
 struct Fault {
     int node_id;
     int stuck_type;
 };
 
+// Store fault-free simulation outputs and debug traces.
 struct RunResult {
     unsigned short sig;
     vector<vector<int> > scan_in_bits;
@@ -33,15 +36,18 @@ struct RunResult {
     vector<vector<unsigned short> > ora_steps;
 };
 
+// Store packed fault simulation results for one batch.
 struct FaultPackResult {
     vector<unsigned short> sigs;
     vector<int> output_changed;
 };
 
+// Define the main simulation constants.
 const int PATTERN_COUNT = 100;
 const int WORD_SIZE = 64;
 const double THEORETICAL_ALIAS = 1.0 / 65536.0;
 
+// Declare the helper functions implemented in fault_work.cpp.
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug);
 
@@ -52,6 +58,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
 #include "fault_work.cpp"
 
 int main() {
+    // List of benchmark circuit files to process.
     string files[5];
     files[0] = "c17.json";
     files[1] = "c432.json";
@@ -67,6 +74,7 @@ int main() {
     cout << "  Patterns applied: " << PATTERN_COUNT << endl;
     cout << "-------------------" << endl;
 
+    // Process each benchmark circuit file one by one.
     for (int file_no = 0; file_no < 5; file_no++) {
         string filename = files[file_no];
         string path = "Outputs/json outputs/" + filename;
@@ -84,10 +92,12 @@ int main() {
         f >> data;
         f.close();
 
+        // Create containers for all nodes, primary inputs, and primary outputs.
         map<int, Node*> nodes;
         vector<Node*> pi;
         vector<Node*> po;
 
+        // Build node objects from the JSON circuit description.
         for (int i = 0; i < (int)data.size(); i++) {
             Node* n = new Node();
             n->id = data[i]["id"];
@@ -104,6 +114,7 @@ int main() {
             nodes[n->id] = n;
         }
 
+        // Link node pointers and collect primary input nodes.
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Node* n = it->second;
             for (int i = 0; i < (int)n->input_ids.size(); i++) {
@@ -114,6 +125,7 @@ int main() {
             }
         }
 
+        // Identify primary outputs as nodes that drive no other node.
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Node* n = it->second;
             bool is_output = true;
@@ -177,7 +189,7 @@ int main() {
         RunResult good_run = run_good_patterns(pi, po, levels, store_debug);
         vector<vector<int> > good_outputs = good_run.output_bits;
 
-        // Model single stuck-at faults: sa0 and sa1 on every node.
+        // Build the full stuck-at fault list for this circuit.
         vector<Fault> faults;
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Fault f0;
@@ -218,6 +230,7 @@ int main() {
             }
         }
 
+        // Compute summary metrics from the simulation results.
         float coverage = 0.0f;
         if (total_faults > 0) {
             coverage = (float)detected_faults * 100.0f / (float)total_faults;
@@ -228,6 +241,7 @@ int main() {
             observed_alias = (float)aliased_faults / (float)output_affecting_faults;
         }
 
+        // Print the final report for this circuit.
         cout << "Circuit: " << filename << endl;
         cout << "  Inputs: " << pi.size() << " | Outputs: " << po.size() << endl;
         cout << "  SIG_GOOD: 0x" << hex << uppercase << setw(4) << setfill('0') << good_run.sig << dec << setfill(' ') << endl;
@@ -239,6 +253,7 @@ int main() {
         cout << "  P(alias) observed: " << observed_alias << endl;
         cout << defaultfloat;
 
+        // Print extra debug traces for the c17 benchmark only.
         if (filename == "c17.json") {
             cout << "  Debug first 2 patterns:" << endl;
             for (int p = 0; p < 2 && p < (int)good_run.scan_in_bits.size(); p++) {
@@ -267,6 +282,7 @@ int main() {
 
         cout << "-------------------" << endl;
 
+        // Free all dynamically allocated node objects.
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             delete it->second;
         }

@@ -1,10 +1,13 @@
+// Store the current TPG and ORA register states.
 unsigned int tpg_reg = 0;
 unsigned short ora_reg = 0;
 
+// Reset the test pattern generator to its seed value.
 void reset_tpg() {
     tpg_reg = 0xAAAAAAAA;
 }
 
+// Generate the next pseudorandom scan-in bit from the TPG.
 int get_tpg_bit() {
     int b31 = (tpg_reg >> 31) & 1;
     int b21 = (tpg_reg >> 21) & 1;
@@ -16,10 +19,12 @@ int get_tpg_bit() {
     return out_bit;
 }
 
+// Reset the output response analyzer to its initial state.
 void reset_ora() {
     ora_reg = 0;
 }
 
+// Shift one output bit into the ORA signature register.
 void update_ora(int bit) {
     int r15 = (ora_reg >> 15) & 1;
     int r14 = (ora_reg >> 14) & 1;
@@ -29,6 +34,7 @@ void update_ora(int bit) {
     ora_reg = (ora_reg << 1) | feedback;
 }
 
+// Evaluate one gate in the fault-free circuit.
 unsigned long long solve_gate_good(Node* n) {
     if (n->type == "inpt") {
         return n->val;
@@ -85,6 +91,7 @@ unsigned long long solve_gate_good(Node* n) {
     return 0;
 }
 
+// Evaluate one gate while forcing any active stuck-at faults.
 unsigned long long solve_gate_faulty(Node* n, vector<unsigned long long>& sa0_masks,
                                      vector<unsigned long long>& sa1_masks) {
     unsigned long long ans = 0;
@@ -130,13 +137,7 @@ unsigned long long solve_gate_faulty(Node* n, vector<unsigned long long>& sa0_ma
     return ans;
 }
 
-// Good-circuit BIST flow:
-// 1. Reset TPG to the given 32-bit seed and ORA to 16'h0000.
-// 2. For each sequential scan pattern:
-//    - shift generated TPG bits into PIs from lowest id to highest id
-//    - evaluate the good circuit
-//    - serialize POs from highest id to lowest id into the ORA
-// 3. Return the final ORA state as SIG_GOOD for the circuit.
+// Simulate the fault-free circuit across all BIST patterns.
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug) {
     reset_tpg();
@@ -150,7 +151,7 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
         vector<int> one_output;
         vector<unsigned short> one_ora;
 
-        // Shift one scan pattern into the primary inputs from low id to high id.
+        // Load one generated test pattern into the primary inputs.
         for (int i = 0; i < (int)pi.size(); i++) {
             int bit = get_tpg_bit();
             pi[i]->val = bit;
@@ -169,7 +170,8 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
             }
         }
 
-        // Shift outputs into the ORA from high id to low id.
+        // `po` is pre-sorted as highest id -> lowest id in ans.cpp, so
+        // iterating forward here already matches the required scan-out order.
         for (int i = 0; i < (int)po.size(); i++) {
             int bit = (int)(po[i]->val & 1ULL);
             one_output.push_back(bit);
@@ -191,18 +193,11 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
     return result;
 }
 
-// Fault simulation flow:
-// 1. Reuse the project 2 packed single stuck-at fault idea by mapping one fault
-//    to each bit lane of a machine word.
-// 2. Apply the 100 BIST patterns sequentially in time order so the ORA stream
-//    behavior is preserved.
-// 3. For each pattern, evaluate all packed faults in parallel, serialize the
-//    outputs in scan order, and update one ORA state per fault lane.
-// This is fault-parallel simulation with sequential patterns, which is the
-// efficient way to preserve the assignment's ordered ORA behavior.
+// Simulate packed single stuck-at faults across sequential BIST patterns while preserving ORA order.
 FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                                vector<Fault>& faults, int start_index, int pack_size,
                                vector<vector<int> >& good_outputs) {
+    // Find the largest node id so the fault mask arrays can be sized safely.
     int max_id = 0;
     for (int i = 0; i < (int)levels.size(); i++) {
         for (int j = 0; j < (int)levels[i].size(); j++) {
@@ -212,6 +207,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
         }
     }
 
+    // Build bit masks that inject one packed fault into each word lane.
     vector<unsigned long long> sa0_masks(max_id + 1, 0ULL);
     vector<unsigned long long> sa1_masks(max_id + 1, 0ULL);
 
@@ -225,6 +221,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
         }
     }
 
+    // Track the packed ORA states and whether any packed output changed.
     vector<unsigned long long> ora_bits(16, 0ULL);
     unsigned long long changed_mask = 0ULL;
 
@@ -253,7 +250,8 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
             }
         }
 
-        // Serialize packed outputs and update one ORA state per fault lane.
+        // `po` is pre-sorted as highest id -> lowest id in ans.cpp, so
+        // iterating forward here preserves the same scan-out order.
         for (int i = 0; i < (int)po.size(); i++) {
             unsigned long long out_word = po[i]->val;
             if (good_outputs[p][i] == 1) {
@@ -270,6 +268,7 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
         }
     }
 
+    // Convert packed ORA bits back into one signature per simulated fault.
     FaultPackResult result;
     result.sigs.resize(pack_size, 0);
     result.output_changed.resize(pack_size, 0);
