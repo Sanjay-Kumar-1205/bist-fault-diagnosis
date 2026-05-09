@@ -1,8 +1,11 @@
 import os
 import json
 
-input_folder = r"D:\project 3\project 3\ISC File"
-output_folder = r"D:\project 3\project 3\Outputs\json outputs"
+script_dir = os.path.dirname(os.path.abspath(__file__))
+repo_dir = os.path.dirname(script_dir)
+
+input_folder = os.path.join(repo_dir, "DATA", "Inputs")
+output_folder = os.path.join(repo_dir, "DATA", "Outputs", "json outputs")
 
 if not os.path.exists(output_folder):
     os.makedirs(output_folder)

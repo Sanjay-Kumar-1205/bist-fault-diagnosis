@@ -1,0 +1,14 @@
+-------------------
++---------+---------+-----------+-----------+--------------------+
+| Circuit | #Faults | #Detected | Coverage  | Good ORA Signature |
++---------+---------+-----------+-----------+--------------------+
+| c17     |      34 |        34 | 100.0000% | 0x405D             |
+| c432    |     864 |       786 |  90.9722% | 0xBDF7             |
+| c499    |     998 |       880 |  88.1764% | 0xFEC0             |
+| c880    |    1760 |      1552 |  88.1818% | 0x73C3             |
+| c1355   |    2710 |      2357 |  86.9742% | 0xFEC0             |
++---------+---------+-----------+-----------+--------------------+
+P(alias) theory for all circuits: 1 / 65536 ~= 1.525879E-05
+-------------------
+This table is the short summary add-on.
+The full step-by-step pattern behavior is still shown in the main run output.

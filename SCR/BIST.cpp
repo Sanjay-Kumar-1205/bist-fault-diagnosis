@@ -12,7 +12,44 @@ using namespace std;
 using json = nlohmann::json;
 namespace fs = std::filesystem;
 
-// Store one circuit node and its connections.
+struct TeeBuffer : streambuf {
+    streambuf* first;
+    streambuf* second;
+
+    TeeBuffer(streambuf* a, streambuf* b) : first(a), second(b) {}
+
+protected:
+    int overflow(int c) override {
+        if (c == EOF) {
+            return !EOF;
+        }
+
+        const int r1 = first ? first->sputc((char)c) : c;
+        const int r2 = second ? second->sputc((char)c) : c;
+        return (r1 == EOF || r2 == EOF) ? EOF : c;
+    }
+
+    int sync() override {
+        const int s1 = first ? first->pubsync() : 0;
+        const int s2 = second ? second->pubsync() : 0;
+        return (s1 == 0 && s2 == 0) ? 0 : -1;
+    }
+};
+
+fs::path resolve_path(const string& repo_relative) {
+    fs::path local = repo_relative;
+    if (fs::exists(local)) {
+        return local;
+    }
+
+    fs::path from_scr = fs::path("..") / repo_relative;
+    if (fs::exists(from_scr)) {
+        return from_scr;
+    }
+
+    return local;
+}
+
 struct Node {
     int id;
     string type;
@@ -22,13 +59,11 @@ struct Node {
     unsigned long long val;
 };
 
-// Store one stuck-at fault definition.
 struct Fault {
     int node_id;
     int stuck_type;
 };
 
-// Store fault-free simulation outputs and debug traces.
 struct RunResult {
     unsigned short sig;
     vector<vector<int> > scan_in_bits;
@@ -36,18 +71,23 @@ struct RunResult {
     vector<vector<unsigned short> > ora_steps;
 };
 
-// Store packed fault simulation results for one batch.
 struct FaultPackResult {
     vector<unsigned short> sigs;
     vector<int> output_changed;
 };
 
-// Define the main simulation constants.
+struct CircuitSummary {
+    string name;
+    int total_faults;
+    int detected_faults;
+    float coverage;
+    unsigned short good_sig;
+};
+
 const int PATTERN_COUNT = 100;
 const int WORD_SIZE = 64;
 const double THEORETICAL_ALIAS = 1.0 / 65536.0;
 
-// Declare the helper functions implemented in fault_work.cpp.
 RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<Node*> >& levels,
                             bool store_debug);
 
@@ -58,7 +98,17 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
 #include "fault_work.cpp"
 
 int main() {
-    // List of benchmark circuit files to process.
+    fs::path outputs_dir = resolve_path("DATA/Outputs");
+    fs::path json_outputs_dir = outputs_dir / "json outputs";
+    fs::create_directories(outputs_dir);
+    fs::create_directories(json_outputs_dir);
+    fs::create_directories(outputs_dir / "fault lists");
+    fs::create_directories(outputs_dir / "legacy traces");
+
+    ofstream detailed_report(outputs_dir / "bist_results.txt");
+    TeeBuffer tee_buffer(cout.rdbuf(), detailed_report.rdbuf());
+    cout.rdbuf(&tee_buffer);
+
     string files[5];
     files[0] = "c17.json";
     files[1] = "c432.json";
@@ -74,19 +124,16 @@ int main() {
     cout << "  Patterns applied: " << PATTERN_COUNT << endl;
     cout << "-------------------" << endl;
 
-    // Process each benchmark circuit file one by one.
-    for (int file_no = 0; file_no < 5; file_no++) {
-        // Choose the current circuit JSON file for this simulation run.
-        string filename = files[file_no];
-        string path = "Outputs/json outputs/" + filename;
-        if (!fs::exists(path)) {
-            path = "../Outputs/json outputs/" + filename;
-        }
+    vector<CircuitSummary> summaries;
 
-        // Open the circuit netlist file before building the graph.
+    for (int file_no = 0; file_no < 5; file_no++) {
+        string filename = files[file_no];
+        fs::path path = json_outputs_dir / filename;
+
         ifstream f(path);
         if (!f.is_open()) {
             cout << "could not open " << path << endl;
+            cout << "run converter.py first to regenerate missing JSON files in DATA/Outputs/json outputs" << endl;
             continue;
         }
 
@@ -94,12 +141,10 @@ int main() {
         f >> data;
         f.close();
 
-        // Create containers for all nodes, primary inputs, and primary outputs.
         map<int, Node*> nodes;
         vector<Node*> pi;
         vector<Node*> po;
 
-        // Build node objects from the JSON circuit description.
         for (int i = 0; i < (int)data.size(); i++) {
             Node* n = new Node();
             n->id = data[i]["id"];
@@ -116,7 +161,6 @@ int main() {
             nodes[n->id] = n;
         }
 
-        // Link node pointers and collect primary input nodes.
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Node* n = it->second;
             for (int i = 0; i < (int)n->input_ids.size(); i++) {
@@ -127,7 +171,6 @@ int main() {
             }
         }
 
-        // Identify primary outputs as nodes that drive no other node.
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Node* n = it->second;
             bool is_output = true;
@@ -146,7 +189,6 @@ int main() {
             }
         }
 
-        // Sort inputs and outputs to match the required scan order.
         sort(pi.begin(), pi.end(), [](Node* a, Node* b) {
             return a->id < b->id;
         });
@@ -155,7 +197,6 @@ int main() {
             return a->id > b->id;
         });
 
-        // Build levelized order so the circuit can be evaluated pattern by pattern.
         vector<vector<Node*> > levels;
         int done = 0;
 
@@ -183,17 +224,14 @@ int main() {
                 }
             }
 
-            // Save one ready-to-evaluate level of the circuit graph.
             levels.push_back(one_level);
         }
 
         bool store_debug = true;
 
-        // Run the fault-free circuit once to get SIG_GOOD and store good outputs.
         RunResult good_run = run_good_patterns(pi, po, levels, store_debug);
         vector<vector<int> > good_outputs = good_run.output_bits;
 
-        // Build the full stuck-at fault list for this circuit.
         vector<Fault> faults;
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             Fault f0;
@@ -207,13 +245,9 @@ int main() {
             faults.push_back(f1);
         }
 
-        // Write a separate text file showing how the fault list was created.
-        string fault_dir = "Outputs/fault lists";
-        if (!fs::exists(fault_dir)) {
-            fs::create_directories(fault_dir);
-        }
-
-        string fault_path = fault_dir + "/" + filename.substr(0, filename.find(".json")) + "_faults.txt";
+        fs::path fault_dir = outputs_dir / "fault lists";
+        string circuit_name = filename.substr(0, filename.find(".json"));
+        fs::path fault_path = fault_dir / (circuit_name + "_faults.txt");
         ofstream fault_file(fault_path);
         if (fault_file.is_open()) {
             fault_file << "Fault list for " << filename << endl;
@@ -234,9 +268,7 @@ int main() {
         int output_affecting_faults = 0;
         int aliased_faults = 0;
 
-        // Simulate faults in packed groups so many single stuck-at faults run in parallel.
         for (int start = 0; start < total_faults; start += WORD_SIZE) {
-            // Choose one packed batch of faults for parallel simulation.
             int pack_size = WORD_SIZE;
             if (start + pack_size > total_faults) {
                 pack_size = total_faults - start;
@@ -245,12 +277,10 @@ int main() {
             FaultPackResult pack_result = run_fault_pack(pi, po, levels, faults, start, pack_size, good_outputs);
 
             for (int lane = 0; lane < pack_size; lane++) {
-                // Mark faults whose effect reaches at least one primary output.
                 if (pack_result.output_changed[lane] == 1) {
                     output_affecting_faults++;
                 }
 
-                // Detect faults by comparing the faulty signature with the good signature.
                 if (pack_result.sigs[lane] != good_run.sig) {
                     detected_faults++;
                 } else if (pack_result.output_changed[lane] == 1) {
@@ -259,7 +289,6 @@ int main() {
             }
         }
 
-        // Compute summary metrics from the simulation results.
         float coverage = 0.0f;
         if (total_faults > 0) {
             coverage = (float)detected_faults * 100.0f / (float)total_faults;
@@ -270,7 +299,6 @@ int main() {
             observed_alias = (float)aliased_faults / (float)output_affecting_faults;
         }
 
-        // Print the final report for this circuit.
         cout << "Circuit: " << filename << endl;
         cout << "  Inputs: " << pi.size() << " | Outputs: " << po.size() << endl;
         cout << "  SIG_GOOD: 0x" << hex << uppercase << setw(4) << setfill('0') << good_run.sig << dec << setfill(' ') << endl;
@@ -282,7 +310,6 @@ int main() {
         cout << "  P(alias) observed: " << observed_alias << endl;
         cout << defaultfloat;
 
-        // Print every stored pattern trace for this circuit.
         cout << "  Pattern traces (all 100 patterns):" << endl;
         for (int p = 0; p < (int)good_run.scan_in_bits.size(); p++) {
             cout << "    Pattern " << setw(3) << setfill('0') << (p + 1) << dec << setfill(' ') << endl;
@@ -315,11 +342,108 @@ int main() {
 
         cout << "-------------------" << endl;
 
-        // Free all dynamically allocated node objects.
+        fs::path legacy_trace_path = outputs_dir / "legacy traces" / (circuit_name + "_legacy_output.txt");
+        ofstream legacy_trace_file(legacy_trace_path);
+        if (legacy_trace_file.is_open()) {
+            legacy_trace_file << "Circuit: " << filename << endl;
+            legacy_trace_file << "  Inputs: " << pi.size() << " | Outputs: " << po.size() << endl;
+            legacy_trace_file << "  SIG_GOOD: 0x" << hex << uppercase << setw(4) << setfill('0') << good_run.sig
+                              << dec << setfill(' ') << endl;
+            legacy_trace_file << "  Faults: " << total_faults << " | Detected: " << detected_faults << endl;
+            legacy_trace_file << "  Coverage: " << fixed << setprecision(4) << coverage << "%" << endl;
+            legacy_trace_file << "  Output-affecting faults: " << output_affecting_faults << endl;
+            legacy_trace_file << "  Aliased faults: " << aliased_faults << endl;
+            legacy_trace_file << "  P(alias) theory: " << scientific << setprecision(6) << THEORETICAL_ALIAS << endl;
+            legacy_trace_file << "  P(alias) observed: " << observed_alias << endl;
+            legacy_trace_file << defaultfloat;
+            legacy_trace_file << "  Pattern traces (all 100 patterns):" << endl;
+
+            for (int p = 0; p < (int)good_run.scan_in_bits.size(); p++) {
+                legacy_trace_file << "    Pattern " << setw(3) << setfill('0') << (p + 1) << dec << setfill(' ') << endl;
+
+                legacy_trace_file << "      Scan-in : ";
+                for (int i = 0; i < (int)good_run.scan_in_bits[p].size(); i++) {
+                    legacy_trace_file << good_run.scan_in_bits[p][i];
+                }
+                legacy_trace_file << endl;
+
+                legacy_trace_file << "      Outputs : ";
+                for (int i = 0; i < (int)good_run.output_bits[p].size(); i++) {
+                    legacy_trace_file << good_run.output_bits[p][i];
+                }
+                legacy_trace_file << endl;
+
+                legacy_trace_file << "      ORA     : ";
+                for (int i = 0; i < (int)good_run.ora_steps[p].size(); i++) {
+                    legacy_trace_file << "0x" << hex << uppercase << setw(4) << setfill('0') << good_run.ora_steps[p][i]
+                                      << dec << setfill(' ');
+                    if (i + 1 < (int)good_run.ora_steps[p].size()) {
+                        legacy_trace_file << " -> ";
+                    }
+                }
+                legacy_trace_file << endl;
+
+                if (p + 1 < (int)good_run.scan_in_bits.size()) {
+                    legacy_trace_file << "      ----------------------------------------" << endl;
+                }
+            }
+            legacy_trace_file << "-------------------" << endl;
+        }
+
+        CircuitSummary summary;
+        summary.name = circuit_name;
+        summary.total_faults = total_faults;
+        summary.detected_faults = detected_faults;
+        summary.coverage = coverage;
+        summary.good_sig = good_run.sig;
+        summaries.push_back(summary);
+
         for (map<int, Node*>::iterator it = nodes.begin(); it != nodes.end(); it++) {
             delete it->second;
         }
     }
 
+    cout << "+---------+---------+-----------+-----------+--------------------+" << endl;
+    cout << "| Circuit | #Faults | #Detected | Coverage  | Good ORA Signature |" << endl;
+    cout << "+---------+---------+-----------+-----------+--------------------+" << endl;
+    for (int i = 0; i < (int)summaries.size(); i++) {
+        cout << "| " << left << setw(7) << summaries[i].name
+             << " | " << right << setw(7) << summaries[i].total_faults
+             << " | " << setw(9) << summaries[i].detected_faults
+             << " | " << setw(8) << fixed << setprecision(4) << summaries[i].coverage << "%"
+             << " | 0x" << hex << uppercase << setw(4) << setfill('0') << summaries[i].good_sig
+             << dec << setfill(' ') << "             |" << endl;
+    }
+    cout << "+---------+---------+-----------+-----------+--------------------+" << endl;
+    cout << "P(alias) theory for all circuits: 1 / 65536 ~= "
+         << scientific << setprecision(6) << THEORETICAL_ALIAS << endl;
+    cout << defaultfloat;
+
+    fs::path report_path = outputs_dir / "final_report.txt";
+    ofstream report_file(report_path);
+    if (report_file.is_open()) {
+        report_file << "-------------------" << endl;
+        report_file << "+---------+---------+-----------+-----------+--------------------+" << endl;
+        report_file << "| Circuit | #Faults | #Detected | Coverage  | Good ORA Signature |" << endl;
+        report_file << "+---------+---------+-----------+-----------+--------------------+" << endl;
+        for (int i = 0; i < (int)summaries.size(); i++) {
+            report_file << "| " << left << setw(7) << summaries[i].name
+                        << " | " << right << setw(7) << summaries[i].total_faults
+                        << " | " << setw(9) << summaries[i].detected_faults
+                        << " | " << setw(8) << fixed << setprecision(4) << summaries[i].coverage << "%"
+                        << " | 0x" << hex << uppercase << setw(4) << setfill('0') << summaries[i].good_sig
+                        << dec << setfill(' ') << "             |" << endl;
+        }
+        report_file << "+---------+---------+-----------+-----------+--------------------+" << endl;
+        report_file << "P(alias) theory for all circuits: 1 / 65536 ~= "
+                    << scientific << setprecision(6) << THEORETICAL_ALIAS << endl;
+        report_file << defaultfloat;
+        report_file << "-------------------" << endl;
+        report_file << "This table is the short summary add-on." << endl;
+        report_file << "The full step-by-step pattern behavior is still shown in the main run output." << endl;
+        report_file.close();
+    }
+
+    cout.rdbuf(tee_buffer.first);
     return 0;
 }

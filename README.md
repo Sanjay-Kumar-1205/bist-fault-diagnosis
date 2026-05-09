@@ -1,31 +1,39 @@
-# ECE_PROJECT_2_TESTING_AND_DIAHNOSIS
+# ECE_PROJECT_3_TESTING_AND_DIAHNOSIS
 
 ```text
-ECE_PROJECT_2_TESTING_AND_DIAHNOSIS
-|
-|-- Inputs File
-|   |-- c17.isc
-|   |-- c432.isc
-|   |-- c499.isc
-|   |-- c880.isc
-|   `-- c1355.isc
-|
-|-- Outputs
-|   |-- bist_results.txt
-|   `-- json outputs
-|       |-- c17.json
-|       |-- c432.json
-|       |-- c499.json
-|       |-- c880.json
-|       `-- c1355.json
-|
-|-- SCR
-|   |-- BIST.cpp
-|   |-- converter.py
-|   |-- fault_work.cpp
-|   `-- json.hpp
-|
-`-- README.md
+project 3/
+├── .git/
+├── .gitattributes
+├── README.md
+├── DATA/
+│   ├── Inputs/
+│   │   ├── c17.isc
+│   │   ├── c432.isc
+│   │   ├── c499.isc
+│   │   ├── c880.isc
+│   │   └── c1355.isc
+│   └── Outputs/
+│       ├── json outputs/
+│       │   ├── c17.json
+│       │   ├── c432.json
+│       │   ├── c499.json
+│       │   ├── c880.json
+│       │   └── c1355.json
+│       ├── fault lists/
+│       │   ├── c17_faults.txt
+│       │   ├── c432_faults.txt
+│       │   ├── c499_faults.txt
+│       │   ├── c880_faults.txt
+│       │   └── c1355_faults.txt
+│       ├── legacy traces/
+│       └── final_report.txt
+└── SCR/
+    ├── BIST.cpp
+    ├── fault_work.cpp
+    ├── converter.py
+    ├── json.hpp
+    └── BIST.exe
+
 ```
 
 ## 1. Converting isc files file name: `converter.py`
