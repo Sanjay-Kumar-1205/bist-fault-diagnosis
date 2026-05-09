@@ -160,7 +160,6 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
             }
         }
 
-        // outputs are already sorted highest id -> lowest id
         for (int i = 0; i < (int)po.size(); i++) {
             int bit = (int)(po[i]->val & 1ULL);
             one_output.push_back(bit);
@@ -210,7 +209,6 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
     vector<unsigned long long> ora_bits(16, 0ULL);
     unsigned long long changed_mask = 0ULL;
 
-    // restart TPG so every fault pack sees the same pattern sequence
     reset_tpg();
 
     for (int p = 0; p < PATTERN_COUNT; p++) {
@@ -234,7 +232,6 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
             }
         }
 
-        // same scan-out order as the good run
         for (int i = 0; i < (int)po.size(); i++) {
             unsigned long long out_word = po[i]->val;
             if (good_outputs[p][i] == 1) {
