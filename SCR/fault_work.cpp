@@ -137,6 +137,10 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
 
     RunResult result;
     result.sig = 0;
+    int shift_count = (int)pi.size();
+    if ((int)po.size() > shift_count) {
+        shift_count = (int)po.size();
+    }
 
     for (int p = 0; p < PATTERN_COUNT; p++) {
         vector<int> one_scan_in;
@@ -170,6 +174,14 @@ RunResult run_good_patterns(vector<Node*>& pi, vector<Node*>& po, vector<vector<
         }
 
         result.output_bits.push_back(one_output);
+
+        for (int i = (int)po.size(); i < shift_count; i++) {
+            int bit = one_scan_in[i - (int)po.size()];
+            update_ora(bit);
+            if (store_debug) {
+                one_ora.push_back(ora_reg);
+            }
+        }
 
         if (store_debug) {
             result.scan_in_bits.push_back(one_scan_in);
@@ -208,6 +220,10 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
 
     vector<unsigned long long> ora_bits(16, 0ULL);
     unsigned long long changed_mask = 0ULL;
+    int shift_count = (int)pi.size();
+    if ((int)po.size() > shift_count) {
+        shift_count = (int)po.size();
+    }
 
     reset_tpg();
 
@@ -240,6 +256,15 @@ FaultPackResult run_fault_pack(vector<Node*>& pi, vector<Node*>& po, vector<vect
                 changed_mask |= out_word;
             }
 
+            unsigned long long feedback = ora_bits[15] ^ ora_bits[14] ^ ora_bits[12] ^ ora_bits[3] ^ out_word;
+            for (int k = 15; k >= 1; k--) {
+                ora_bits[k] = ora_bits[k - 1];
+            }
+            ora_bits[0] = feedback;
+        }
+
+        for (int i = (int)po.size(); i < shift_count; i++) {
+            unsigned long long out_word = pi[i - (int)po.size()]->val;
             unsigned long long feedback = ora_bits[15] ^ ora_bits[14] ^ ora_bits[12] ^ ora_bits[3] ^ out_word;
             for (int k = 15; k >= 1; k--) {
                 ora_bits[k] = ora_bits[k - 1];

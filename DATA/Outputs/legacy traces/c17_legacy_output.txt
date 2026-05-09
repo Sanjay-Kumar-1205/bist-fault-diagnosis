@@ -1,6 +1,6 @@
 Circuit: c17.json
   Inputs: 5 | Outputs: 2
-  SIG_GOOD: 0x405D
+  SIG_GOOD: 0xADDA
   Faults: 34 | Detected: 34
   Coverage: 100.0000%
   Output-affecting faults: 34
@@ -11,500 +11,500 @@ Circuit: c17.json
     Pattern 001
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x0001 -> 0x0003
+      ORA     : 0x0001 -> 0x0003 -> 0x0007 -> 0x000E -> 0x001C
       ----------------------------------------
     Pattern 002
       Scan-in : 01010
       Outputs : 11
-      ORA     : 0x0007 -> 0x000F
+      ORA     : 0x0038 -> 0x0070 -> 0x00E0 -> 0x01C1 -> 0x0382
       ----------------------------------------
     Pattern 003
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x001E -> 0x003C
+      ORA     : 0x0705 -> 0x0E0B -> 0x1C16 -> 0x382D -> 0x705B
       ----------------------------------------
     Pattern 004
       Scan-in : 01010
       Outputs : 11
-      ORA     : 0x0078 -> 0x00F0
+      ORA     : 0xE0B6 -> 0xC16D -> 0x82DB -> 0x05B7 -> 0x0B6E
       ----------------------------------------
     Pattern 005
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x01E1 -> 0x03C3
+      ORA     : 0x16DC -> 0x2DB9 -> 0x5B72 -> 0xB6E4 -> 0x6DC9
       ----------------------------------------
     Pattern 006
       Scan-in : 01010
       Outputs : 11
-      ORA     : 0x0787 -> 0x0F0F
+      ORA     : 0xDB93 -> 0xB726 -> 0x6E4C -> 0xDC99 -> 0xB932
       ----------------------------------------
     Pattern 007
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0x1E1F -> 0x3C3F
+      ORA     : 0x7264 -> 0xE4C9 -> 0xC992 -> 0x9324 -> 0x2649
       ----------------------------------------
     Pattern 008
       Scan-in : 11011
       Outputs : 11
-      ORA     : 0x787F -> 0xF0FE
+      ORA     : 0x4C92 -> 0x9924 -> 0x3249 -> 0x6493 -> 0xC927
       ----------------------------------------
     Pattern 009
       Scan-in : 01101
       Outputs : 11
-      ORA     : 0xE1FD -> 0xC3FA
+      ORA     : 0x924F -> 0x249E -> 0x493D -> 0x927B -> 0x24F6
       ----------------------------------------
     Pattern 010
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0x87F5 -> 0x0FEA
+      ORA     : 0x49EC -> 0x93D9 -> 0x27B2 -> 0x4F64 -> 0x9EC8
       ----------------------------------------
     Pattern 011
       Scan-in : 11011
       Outputs : 11
-      ORA     : 0x1FD4 -> 0x3FA8
+      ORA     : 0x3D90 -> 0x7B20 -> 0xF641 -> 0xEC82 -> 0xD904
       ----------------------------------------
     Pattern 012
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0x7F51 -> 0xFEA3
+      ORA     : 0xB208 -> 0x6410 -> 0xC820 -> 0x9041 -> 0x2083
       ----------------------------------------
     Pattern 013
       Scan-in : 11110
       Outputs : 01
-      ORA     : 0xFD47 -> 0xFA8E
+      ORA     : 0x4106 -> 0x820C -> 0x0419 -> 0x0832 -> 0x1065
       ----------------------------------------
     Pattern 014
       Scan-in : 01111
       Outputs : 00
-      ORA     : 0xF51C -> 0xEA38
+      ORA     : 0x20CB -> 0x4197 -> 0x832F -> 0x065F -> 0x0CBE
       ----------------------------------------
     Pattern 015
       Scan-in : 00111
       Outputs : 00
-      ORA     : 0xD471 -> 0xA8E3
+      ORA     : 0x197D -> 0x32FA -> 0x65F4 -> 0xCBE9 -> 0x97D2
       ----------------------------------------
     Pattern 016
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x51C6 -> 0xA38D
+      ORA     : 0x2FA5 -> 0x5F4B -> 0xBE96 -> 0x7D2C -> 0xFA58
       ----------------------------------------
     Pattern 017
       Scan-in : 00001
       Outputs : 10
-      ORA     : 0x471B -> 0x8E36
+      ORA     : 0xF4B1 -> 0xE963 -> 0xD2C6 -> 0xA58D -> 0x4B1A
       ----------------------------------------
     Pattern 018
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0x1C6C -> 0x38D9
+      ORA     : 0x9635 -> 0x2C6B -> 0x58D6 -> 0xB1AD -> 0x635A
       ----------------------------------------
     Pattern 019
       Scan-in : 01000
       Outputs : 11
-      ORA     : 0x71B3 -> 0xE367
+      ORA     : 0xC6B5 -> 0x8D6B -> 0x1AD6 -> 0x35AC -> 0x6B58
       ----------------------------------------
     Pattern 020
       Scan-in : 01000
       Outputs : 11
-      ORA     : 0xC6CF -> 0x8D9E
+      ORA     : 0xD6B1 -> 0xAD62 -> 0x5AC5 -> 0xB58B -> 0x6B17
       ----------------------------------------
     Pattern 021
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0x1B3D -> 0x367B
+      ORA     : 0xD62E -> 0xAC5D -> 0x58BB -> 0xB176 -> 0x62EC
       ----------------------------------------
     Pattern 022
       Scan-in : 00011
       Outputs : 10
-      ORA     : 0x6CF7 -> 0xD9EF
+      ORA     : 0xC5D9 -> 0x8BB3 -> 0x1767 -> 0x2ECF -> 0x5D9F
       ----------------------------------------
     Pattern 023
       Scan-in : 01110
       Outputs : 00
-      ORA     : 0xB3DE -> 0x67BD
+      ORA     : 0xBB3F -> 0x767F -> 0xECFF -> 0xD9FE -> 0xB3FD
       ----------------------------------------
     Pattern 024
       Scan-in : 10001
       Outputs : 10
-      ORA     : 0xCF7B -> 0x9EF7
+      ORA     : 0x67FA -> 0xCFF4 -> 0x9FE9 -> 0x3FD3 -> 0x7FA7
       ----------------------------------------
     Pattern 025
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0x3DEF -> 0x7BDF
+      ORA     : 0xFF4F -> 0xFE9F -> 0xFD3F -> 0xFA7F -> 0xF4FF
       ----------------------------------------
     Pattern 026
       Scan-in : 01110
       Outputs : 00
-      ORA     : 0xF7BF -> 0xEF7E
+      ORA     : 0xE9FE -> 0xD3FD -> 0xA7FA -> 0x4FF5 -> 0x9FEA
       ----------------------------------------
     Pattern 027
       Scan-in : 01010
       Outputs : 11
-      ORA     : 0xDEFC -> 0xBDF9
+      ORA     : 0x3FD4 -> 0x7FA8 -> 0xFF51 -> 0xFEA2 -> 0xFD45
       ----------------------------------------
     Pattern 028
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0x7BF2 -> 0xF7E5
+      ORA     : 0xFA8A -> 0xF515 -> 0xEA2A -> 0xD454 -> 0xA8A8
       ----------------------------------------
     Pattern 029
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0xEFCA -> 0xDF94
+      ORA     : 0x5151 -> 0xA2A3 -> 0x4547 -> 0x8A8E -> 0x151C
       ----------------------------------------
     Pattern 030
       Scan-in : 11111
       Outputs : 01
-      ORA     : 0xBF29 -> 0x7E52
+      ORA     : 0x2A38 -> 0x5470 -> 0xA8E1 -> 0x51C2 -> 0xA385
       ----------------------------------------
     Pattern 031
       Scan-in : 11100
       Outputs : 11
-      ORA     : 0xFCA5 -> 0xF94A
+      ORA     : 0x470A -> 0x8E15 -> 0x1C2A -> 0x3855 -> 0x70AA
       ----------------------------------------
     Pattern 032
       Scan-in : 10000
       Outputs : 00
-      ORA     : 0xF294 -> 0xE529
+      ORA     : 0xE155 -> 0xC2AA -> 0x8554 -> 0x0AA9 -> 0x1553
       ----------------------------------------
     Pattern 033
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0xCA53 -> 0x94A7
+      ORA     : 0x2AA7 -> 0x554F -> 0xAA9E -> 0x553C -> 0xAA78
       ----------------------------------------
     Pattern 034
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0x294E -> 0x529C
+      ORA     : 0x54F0 -> 0xA9E1 -> 0x53C2 -> 0xA784 -> 0x4F08
       ----------------------------------------
     Pattern 035
       Scan-in : 00111
       Outputs : 00
-      ORA     : 0xA539 -> 0x4A72
+      ORA     : 0x9E10 -> 0x3C20 -> 0x7841 -> 0xF082 -> 0xE104
       ----------------------------------------
     Pattern 036
       Scan-in : 11001
       Outputs : 11
-      ORA     : 0x94E4 -> 0x29C9
+      ORA     : 0xC209 -> 0x8412 -> 0x0824 -> 0x1049 -> 0x2092
       ----------------------------------------
     Pattern 037
       Scan-in : 00011
       Outputs : 10
-      ORA     : 0x5392 -> 0xA724
+      ORA     : 0x4125 -> 0x824B -> 0x0496 -> 0x092C -> 0x1259
       ----------------------------------------
     Pattern 038
       Scan-in : 10111
       Outputs : 01
-      ORA     : 0x4E49 -> 0x9C93
+      ORA     : 0x24B2 -> 0x4965 -> 0x92CA -> 0x2595 -> 0x4B2B
       ----------------------------------------
     Pattern 039
       Scan-in : 10000
       Outputs : 00
-      ORA     : 0x3926 -> 0x724D
+      ORA     : 0x9656 -> 0x2CAC -> 0x5958 -> 0xB2B1 -> 0x6562
       ----------------------------------------
     Pattern 040
       Scan-in : 01111
       Outputs : 00
-      ORA     : 0xE49B -> 0xC937
+      ORA     : 0xCAC5 -> 0x958A -> 0x2B15 -> 0x562B -> 0xAC56
       ----------------------------------------
     Pattern 041
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0x926F -> 0x24DE
+      ORA     : 0x58AC -> 0xB158 -> 0x62B0 -> 0xC560 -> 0x8AC0
       ----------------------------------------
     Pattern 042
       Scan-in : 11001
       Outputs : 11
-      ORA     : 0x49BC -> 0x9379
+      ORA     : 0x1580 -> 0x2B00 -> 0x5601 -> 0xAC03 -> 0x5807
       ----------------------------------------
     Pattern 043
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0x26F2 -> 0x4DE5
+      ORA     : 0xB00F -> 0x601E -> 0xC03C -> 0x8078 -> 0x00F0
       ----------------------------------------
     Pattern 044
       Scan-in : 11110
       Outputs : 01
-      ORA     : 0x9BCB -> 0x3796
+      ORA     : 0x01E0 -> 0x03C1 -> 0x0783 -> 0x0F07 -> 0x1E0F
       ----------------------------------------
     Pattern 045
       Scan-in : 11000
       Outputs : 11
-      ORA     : 0x6F2C -> 0xDE59
+      ORA     : 0x3C1F -> 0x783F -> 0xF07E -> 0xE0FD -> 0xC1FB
       ----------------------------------------
     Pattern 046
       Scan-in : 11100
       Outputs : 11
-      ORA     : 0xBCB3 -> 0x7967
+      ORA     : 0x83F6 -> 0x07EC -> 0x0FD8 -> 0x1FB0 -> 0x3F60
       ----------------------------------------
     Pattern 047
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0xF2CF -> 0xE59F
+      ORA     : 0x7EC0 -> 0xFD81 -> 0xFB02 -> 0xF604 -> 0xEC08
       ----------------------------------------
     Pattern 048
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0xCB3E -> 0x967C
+      ORA     : 0xD810 -> 0xB020 -> 0x6041 -> 0xC082 -> 0x8104
       ----------------------------------------
     Pattern 049
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0x2CF8 -> 0x59F0
+      ORA     : 0x0208 -> 0x0410 -> 0x0820 -> 0x1041 -> 0x2083
       ----------------------------------------
     Pattern 050
       Scan-in : 11011
       Outputs : 11
-      ORA     : 0xB3E1 -> 0x67C3
+      ORA     : 0x4107 -> 0x820E -> 0x041D -> 0x083A -> 0x1075
       ----------------------------------------
     Pattern 051
       Scan-in : 10111
       Outputs : 01
-      ORA     : 0xCF87 -> 0x9F0F
+      ORA     : 0x20EB -> 0x41D6 -> 0x83AC -> 0x0758 -> 0x0EB0
       ----------------------------------------
     Pattern 052
       Scan-in : 00001
       Outputs : 10
-      ORA     : 0x3E1E -> 0x7C3C
+      ORA     : 0x1D61 -> 0x3AC3 -> 0x7587 -> 0xEB0E -> 0xD61D
       ----------------------------------------
     Pattern 053
       Scan-in : 01010
       Outputs : 11
-      ORA     : 0xF878 -> 0xF0F1
+      ORA     : 0xAC3B -> 0x5877 -> 0xB0EE -> 0x61DC -> 0xC3B8
       ----------------------------------------
     Pattern 054
       Scan-in : 00000
       Outputs : 00
-      ORA     : 0xE1E3 -> 0xC3C6
+      ORA     : 0x8771 -> 0x0EE3 -> 0x1DC6 -> 0x3B8D -> 0x771A
       ----------------------------------------
     Pattern 055
       Scan-in : 01001
       Outputs : 11
-      ORA     : 0x878D -> 0x0F1B
+      ORA     : 0xEE34 -> 0xDC69 -> 0xB8D2 -> 0x71A5 -> 0xE34A
       ----------------------------------------
     Pattern 056
       Scan-in : 10011
       Outputs : 10
-      ORA     : 0x1E36 -> 0x3C6D
+      ORA     : 0xC694 -> 0x8D28 -> 0x1A51 -> 0x34A3 -> 0x6947
       ----------------------------------------
     Pattern 057
       Scan-in : 10010
       Outputs : 00
-      ORA     : 0x78DA -> 0xF1B5
+      ORA     : 0xD28F -> 0xA51E -> 0x4A3D -> 0x947A -> 0x28F5
       ----------------------------------------
     Pattern 058
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0xE36B -> 0xC6D6
+      ORA     : 0x51EA -> 0xA3D4 -> 0x47A8 -> 0x8F50 -> 0x1EA0
       ----------------------------------------
     Pattern 059
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0x8DAC -> 0x1B59
+      ORA     : 0x3D41 -> 0x7A82 -> 0xF505 -> 0xEA0B -> 0xD416
       ----------------------------------------
     Pattern 060
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0x36B3 -> 0x6D66
+      ORA     : 0xA82C -> 0x5059 -> 0xA0B3 -> 0x4166 -> 0x82CD
       ----------------------------------------
     Pattern 061
       Scan-in : 11110
       Outputs : 01
-      ORA     : 0xDACD -> 0xB59B
+      ORA     : 0x059A -> 0x0B34 -> 0x1669 -> 0x2CD3 -> 0x59A7
       ----------------------------------------
     Pattern 062
       Scan-in : 01100
       Outputs : 11
-      ORA     : 0x6B36 -> 0xD66C
+      ORA     : 0xB34F -> 0x669E -> 0xCD3C -> 0x9A78 -> 0x34F0
       ----------------------------------------
     Pattern 063
       Scan-in : 01100
       Outputs : 11
-      ORA     : 0xACD9 -> 0x59B3
+      ORA     : 0x69E0 -> 0xD3C0 -> 0xA781 -> 0x4F02 -> 0x9E04
       ----------------------------------------
     Pattern 064
       Scan-in : 00100
       Outputs : 00
-      ORA     : 0xB366 -> 0x66CC
+      ORA     : 0x3C08 -> 0x7810 -> 0xF020 -> 0xE041 -> 0xC083
       ----------------------------------------
     Pattern 065
       Scan-in : 01110
       Outputs : 00
-      ORA     : 0xCD98 -> 0x9B31
+      ORA     : 0x8106 -> 0x020D -> 0x041B -> 0x0836 -> 0x106D
       ----------------------------------------
     Pattern 066
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0x3663 -> 0x6CC6
+      ORA     : 0x20DB -> 0x41B6 -> 0x836C -> 0x06D9 -> 0x0DB3
       ----------------------------------------
     Pattern 067
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0xD98C -> 0xB319
+      ORA     : 0x1B67 -> 0x36CE -> 0x6D9C -> 0xDB39 -> 0xB672
       ----------------------------------------
     Pattern 068
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x6632 -> 0xCC64
+      ORA     : 0x6CE5 -> 0xD9CA -> 0xB395 -> 0x672A -> 0xCE55
       ----------------------------------------
     Pattern 069
       Scan-in : 10110
       Outputs : 01
-      ORA     : 0x98C8 -> 0x3190
+      ORA     : 0x9CAA -> 0x3954 -> 0x72A8 -> 0xE551 -> 0xCAA3
       ----------------------------------------
     Pattern 070
       Scan-in : 00100
       Outputs : 00
-      ORA     : 0x6321 -> 0xC643
+      ORA     : 0x9546 -> 0x2A8C -> 0x5519 -> 0xAA33 -> 0x5466
       ----------------------------------------
     Pattern 071
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0x8C87 -> 0x190E
+      ORA     : 0xA8CD -> 0x519B -> 0xA336 -> 0x466C -> 0x8CD8
       ----------------------------------------
     Pattern 072
       Scan-in : 10100
       Outputs : 01
-      ORA     : 0x321C -> 0x6439
+      ORA     : 0x19B0 -> 0x3360 -> 0x66C0 -> 0xCD81 -> 0x9B03
       ----------------------------------------
     Pattern 073
       Scan-in : 10010
       Outputs : 00
-      ORA     : 0xC872 -> 0x90E4
+      ORA     : 0x3606 -> 0x6C0D -> 0xD81B -> 0xB036 -> 0x606C
       ----------------------------------------
     Pattern 074
       Scan-in : 10000
       Outputs : 00
-      ORA     : 0x21C8 -> 0x4391
+      ORA     : 0xC0D8 -> 0x81B1 -> 0x0362 -> 0x06C4 -> 0x0D88
       ----------------------------------------
     Pattern 075
       Scan-in : 01111
       Outputs : 00
-      ORA     : 0x8723 -> 0x0E47
+      ORA     : 0x1B11 -> 0x3623 -> 0x6C47 -> 0xD88E -> 0xB11D
       ----------------------------------------
     Pattern 076
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0x1C8F -> 0x391F
+      ORA     : 0x623A -> 0xC475 -> 0x88EA -> 0x11D5 -> 0x23AB
       ----------------------------------------
     Pattern 077
       Scan-in : 01110
       Outputs : 00
-      ORA     : 0x723E -> 0xE47D
+      ORA     : 0x4757 -> 0x8EAF -> 0x1D5E -> 0x3ABD -> 0x757B
       ----------------------------------------
     Pattern 078
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0xC8FA -> 0x91F4
+      ORA     : 0xEAF6 -> 0xD5ED -> 0xABDB -> 0x57B7 -> 0xAF6E
       ----------------------------------------
     Pattern 079
       Scan-in : 11111
       Outputs : 01
-      ORA     : 0x23E8 -> 0x47D0
+      ORA     : 0x5EDC -> 0xBDB8 -> 0x7B70 -> 0xF6E1 -> 0xEDC2
       ----------------------------------------
     Pattern 080
       Scan-in : 00101
       Outputs : 10
-      ORA     : 0x8FA0 -> 0x1F41
+      ORA     : 0xDB85 -> 0xB70B -> 0x6E17 -> 0xDC2F -> 0xB85F
       ----------------------------------------
     Pattern 081
       Scan-in : 00000
       Outputs : 00
-      ORA     : 0x3E83 -> 0x7D07
+      ORA     : 0x70BF -> 0xE17F -> 0xC2FF -> 0x85FF -> 0x0BFE
       ----------------------------------------
     Pattern 082
       Scan-in : 01011
       Outputs : 11
-      ORA     : 0xFA0F -> 0xF41F
+      ORA     : 0x17FC -> 0x2FF9 -> 0x5FF3 -> 0xBFE7 -> 0x7FCE
       ----------------------------------------
     Pattern 083
       Scan-in : 00110
       Outputs : 00
-      ORA     : 0xE83E -> 0xD07D
+      ORA     : 0xFF9D -> 0xFF3A -> 0xFE74 -> 0xFCE9 -> 0xF9D3
       ----------------------------------------
     Pattern 084
       Scan-in : 10010
       Outputs : 00
-      ORA     : 0xA0FA -> 0x41F4
+      ORA     : 0xF3A7 -> 0xE74F -> 0xCE9E -> 0x9D3D -> 0x3A7B
       ----------------------------------------
     Pattern 085
       Scan-in : 01001
       Outputs : 11
-      ORA     : 0x83E8 -> 0x07D1
+      ORA     : 0x74F7 -> 0xE9EF -> 0xD3DF -> 0xA7BF -> 0x4F7E
       ----------------------------------------
     Pattern 086
       Scan-in : 00010
       Outputs : 00
-      ORA     : 0x0FA2 -> 0x1F44
+      ORA     : 0x9EFC -> 0x3DF9 -> 0x7BF2 -> 0xF7E4 -> 0xEFC9
       ----------------------------------------
     Pattern 087
       Scan-in : 00001
       Outputs : 10
-      ORA     : 0x3E88 -> 0x7D10
+      ORA     : 0xDF92 -> 0xBF25 -> 0x7E4A -> 0xFC95 -> 0xF92B
       ----------------------------------------
     Pattern 088
       Scan-in : 01000
       Outputs : 11
-      ORA     : 0xFA21 -> 0xF442
+      ORA     : 0xF257 -> 0xE4AE -> 0xC95D -> 0x92BA -> 0x2575
       ----------------------------------------
     Pattern 089
       Scan-in : 01111
       Outputs : 00
-      ORA     : 0xE885 -> 0xD10A
+      ORA     : 0x4AEA -> 0x95D4 -> 0x2BA8 -> 0x5750 -> 0xAEA1
       ----------------------------------------
     Pattern 090
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0xA215 -> 0x442A
+      ORA     : 0x5D42 -> 0xBA85 -> 0x750B -> 0xEA16 -> 0xD42D
       ----------------------------------------
     Pattern 091
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x8855 -> 0x10AA
+      ORA     : 0xA85B -> 0x50B7 -> 0xA16F -> 0x42DE -> 0x85BD
       ----------------------------------------
     Pattern 092
       Scan-in : 10101
       Outputs : 11
-      ORA     : 0x2155 -> 0x42AB
+      ORA     : 0x0B7B -> 0x16F6 -> 0x2DEC -> 0x5BD9 -> 0xB7B2
       ----------------------------------------
     Pattern 093
       Scan-in : 01111
       Outputs : 00
-      ORA     : 0x8556 -> 0x0AAD
+      ORA     : 0x6F64 -> 0xDEC9 -> 0xBD92 -> 0x7B25 -> 0xF64B
       ----------------------------------------
     Pattern 094
       Scan-in : 10001
       Outputs : 10
-      ORA     : 0x155A -> 0x2AB4
+      ORA     : 0xEC97 -> 0xD92E -> 0xB25D -> 0x64BB -> 0xC976
       ----------------------------------------
     Pattern 095
       Scan-in : 11110
       Outputs : 01
-      ORA     : 0x5568 -> 0xAAD0
+      ORA     : 0x92EC -> 0x25D8 -> 0x4BB0 -> 0x9760 -> 0x2EC1
       ----------------------------------------
     Pattern 096
       Scan-in : 00011
       Outputs : 10
-      ORA     : 0x55A0 -> 0xAB40
+      ORA     : 0x5D83 -> 0xBB06 -> 0x760C -> 0xEC19 -> 0xD833
       ----------------------------------------
     Pattern 097
       Scan-in : 01000
       Outputs : 11
-      ORA     : 0x5680 -> 0xAD01
+      ORA     : 0xB066 -> 0x60CD -> 0xC19A -> 0x8334 -> 0x0669
       ----------------------------------------
     Pattern 098
       Scan-in : 11010
       Outputs : 11
-      ORA     : 0x5A02 -> 0xB405
+      ORA     : 0x0CD2 -> 0x19A5 -> 0x334A -> 0x6695 -> 0xCD2B
       ----------------------------------------
     Pattern 099
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0x680B -> 0xD017
+      ORA     : 0x9A56 -> 0x34AD -> 0x695B -> 0xD2B7 -> 0xA56E
       ----------------------------------------
     Pattern 100
       Scan-in : 11101
       Outputs : 11
-      ORA     : 0xA02E -> 0x405D
+      ORA     : 0x4ADD -> 0x95BB -> 0x2B76 -> 0x56ED -> 0xADDA
 -------------------
