@@ -1,4 +1,4 @@
-# ECE_PROJECT_3_TESTING_AND_DIAHNOSIS
+#bist-fault-diagnosis 
 
 ```text
 project 3/
